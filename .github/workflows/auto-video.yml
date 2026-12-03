@@ -58,7 +58,19 @@ jobs:
           TAG="$MODE-$(date -u +%Y%m%d-%H%M)"
           FILES="output/video.mp4 output/upload_text.txt"
           [ -f output/thumbnail.jpg ] && FILES="$FILES output/thumbnail.jpg"
-          gh release create "$TAG" $FILES --title "$(cat output/title.txt)" --notes-file output/upload_text.txt
+          # retry: a short GitHub/network hiccup must not stop the video from being delivered
+          for i in 1 2 3; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" $FILES --clobber && OK=1 && break
+            elif gh release create "$TAG" $FILES --title "$(cat output/title.txt)" --notes-file output/upload_text.txt; then
+              OK=1 && break
+            fi
+            echo "release try $i failed, waiting..."; sleep $((20 * i))
+          done
+          if [ "${OK:-}" != 1 ]; then
+            echo "::warning::GitHub Release could not be saved; the video is still delivered"
+            exit 0
+          fi
 
       - name: Upload to YouTube
         if: env.MODE != 'skip'
@@ -77,8 +89,5 @@ jobs:
         run: |
           git config user.name "history-unsolved-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add history.json schedule_state.json 2>/dev/null || git add history.json
           T=$(head -c 60 output/title.txt 2>/dev/null || echo "run $MODE")
-          git commit -m "Used topic: $T" || echo "nothing to commit"
-          git pull --rebase origin main || true
-          git push
+          python save_state.py "Used topic: $T"   # merges with main and retries, so nothing is lost

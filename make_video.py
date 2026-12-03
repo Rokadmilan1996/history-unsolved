@@ -110,7 +110,19 @@ def save_history(items):
 
 
 # ----------------------------------------------------------------- 1. script
-def gemini(prompt, temperature=0.9):
+def gemini(prompt, temperature=0.9, rounds=3):
+    """Try every model; if all fail (network drop, short outage, rate limit), wait and try again."""
+    for rnd in range(1, rounds + 1):
+        try:
+            return _gemini_once(prompt, temperature)
+        except RuntimeError as e:
+            if rnd == rounds:
+                raise
+            log(f"  {e} - waiting {60 * rnd} s, then trying all models again ({rnd}/{rounds - 1})")
+            time.sleep(60 * rnd)
+
+
+def _gemini_once(prompt, temperature):
     last_err = None
     for model in GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -936,7 +948,12 @@ def build(mode):
         else:
             kind = get_image(sc, raw, p, base_seed + i, used, data.get("topic", ""))
         if kind:
-            place_picture(raw, kind, W, H, img)
+            try:
+                place_picture(raw, kind, W, H, img)
+            except Exception as e:      # a broken picture file must not stop the video
+                log("  picture file broken:", e)
+                kind = False
+        if kind:
             last_good = img
             kinds.append(kind)
         elif last_good:
@@ -958,11 +975,18 @@ def build(mode):
     log("Pictures used:", {k: kinds.count(k) for k in set(kinds)})
 
     log("Making thumbnail...")
-    thumb = make_thumbnail(data, mode, WORK / "img000.jpg", base_seed + 999)
-    if mode == "short":             # the designed cover is also the first frame of the Short
-        tclip = WORK / "clip_thumb.mp4"
-        thumb_clip(thumb, tclip, W, H, secs=0.5)
-        clips.insert(0, tclip)
+    try:
+        thumb = make_thumbnail(data, mode, WORK / "img000.jpg", base_seed + 999)
+    except Exception as e:
+        log("  thumbnail failed, the video continues without it:", e)
+        thumb = None
+    if thumb and mode == "short":   # the designed cover is also the first frame of the Short
+        try:
+            tclip = WORK / "clip_thumb.mp4"
+            thumb_clip(thumb, tclip, W, H, secs=0.5)
+            clips.insert(0, tclip)
+        except Exception as e:
+            log("  thumbnail frame not added:", e)
 
     lst = WORK / "list.txt"
     lst.write_text("".join(f"file '{c.name}'\n" for c in clips))
@@ -1024,7 +1048,7 @@ def upload():
                                                         chunksize=8 * 1024 * 1024))
     resp = None
     while resp is None:
-        _, resp = req.next_chunk()
+        _, resp = req.next_chunk(num_retries=8)   # retries network drops / 5xx by itself
     vid = resp["id"]
     log("Uploaded: https://youtu.be/" + vid)
     (OUT / "youtube_id.txt").write_text(vid)
