@@ -540,6 +540,29 @@ def place_picture(raw, kind, W, H, dst):
         fit_cover(raw, W, H, dst)
 
 
+def fake_image(path, w, h, i):
+    colors = [(46, 125, 50), (255, 160, 0), (2, 119, 189), (142, 36, 170), (216, 67, 21)]
+    c = colors[i % len(colors)]
+    img = Image.new("RGB", (w, h), c)
+    d = ImageDraw.Draw(img)
+    for k in range(0, max(w, h), 60):
+        d.line([(k, 0), (0, k)], fill=tuple(min(255, x + 40) for x in c), width=8)
+    d.ellipse([w * .3, h * .3, w * .7, h * .55], fill=(255, 255, 255))
+    img.save(path)
+
+
+def fit_cover(src, W, H, dst):
+    img = Image.open(src).convert("RGB")
+    scale = max(W / img.width, H / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    left, top = (img.width - W) // 2, (img.height - H) // 2
+    img = img.crop((left, top, left + W, top + H))
+    img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
+    img.save(dst, quality=95)
+
+
+
+
 # ----------------------------------------------------------------- captions
 def load_font(size):
     for f in FONT_PATHS:
