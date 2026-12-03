@@ -958,7 +958,11 @@ def build(mode):
     log("Pictures used:", {k: kinds.count(k) for k in set(kinds)})
 
     log("Making thumbnail...")
-    make_thumbnail(data, mode, WORK / "img000.jpg", base_seed + 999)
+    thumb = make_thumbnail(data, mode, WORK / "img000.jpg", base_seed + 999)
+    if mode == "short":             # the designed cover is also the first frame of the Short
+        tclip = WORK / "clip_thumb.mp4"
+        thumb_clip(thumb, tclip, W, H, secs=0.5)
+        clips.insert(0, tclip)
 
     lst = WORK / "list.txt"
     lst.write_text("".join(f"file '{c.name}'\n" for c in clips))
