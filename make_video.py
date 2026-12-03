@@ -68,8 +68,8 @@ FONT_PATHS = [
 ]
 
 PROFILES = {
-    "short": dict(W=1080, H=1920, gen_w=768, gen_h=1344, scenes="7 to 9",
-                  words="110 to 140", font=88, cap_y=0.74, chunk=3,
+    "short": dict(W=1080, H=1920, gen_w=768, gen_h=1344, scenes="9 to 11",
+                  words="160 to 190", font=88, cap_y=0.81, chunk=3,
                   aspect="vertical 9:16", ratio="9:16"),
     "long": dict(W=1920, H=1080, gen_w=1344, gen_h=768, scenes="45 to 55",
                  words="1100 to 1300", font=64, cap_y=0.84, chunk=4,
@@ -190,7 +190,7 @@ def _write_script(mode, history):
 STRICT RULES
 - Accuracy first. Use only facts that mainstream historians and encyclopedias agree on: real names, real places, real dates. Never invent quotes, numbers, names or events. If a detail is uncertain, say "historians believe" or leave it out. Theories must be presented as theories, never as facts. No conspiracy claims presented as true, no politics, no graphic violence.
 - Simple, gripping American English, like a documentary narrator. Short sentences. Total narration: {p['words']} words.
-- {p['scenes']} scenes. Each scene: narration of 1-2 sentences (max 28 words).
+- {p['scenes']} scenes. Each scene: narration of 1-2 sentences (max 30 words). Build suspense: hook, the known facts with vivid real details, the strange clues, the theories, an open ending.
 - For EVERY scene give:
   * "search": 2-5 words to find a REAL historical picture of exactly this on Wikimedia Commons (a painting, old photograph, map, artifact, document or the real place), e.g. "Roanoke Colony Croatoan", "Mary Celeste ship painting", "Voynich manuscript page".
   * "image_prompt": a {p['aspect']} picture description for an AI image if no real picture is found: the real place, people in period-accurate clothing, objects, mood. Never ask for text in the image.
@@ -502,35 +502,42 @@ def fit_contain_blur(src, W, H, dst):
     bg.save(dst, quality=95)
 
 
+def fit_feature(src, W, H, dst):
+    """Archive picture shown BIG in a frame over a dark blurred copy of itself (vertical video):
+    filled edge to edge when little is lost by cropping, otherwise shown whole."""
+    img = Image.open(src).convert("RGB")
+    bg_scale = max(W / img.width, H / img.height)
+    bg = img.resize((round(img.width * bg_scale), round(img.height * bg_scale)), Image.LANCZOS)
+    left, top = (bg.width - W) // 2, (bg.height - H) // 2
+    bg = bg.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(45))
+    bg = Image.blend(bg, Image.new("RGB", (W, H), (0, 0, 0)), 0.55)
+    bw, bh = W, int(H * 0.64)                       # the picture frame: full width, 64% height
+    cover = max(bw / img.width, bh / img.height)
+    kept = (bw * bh) / (img.width * cover * img.height * cover)
+    if kept >= 0.62:                                # crop keeps most of the picture -> fill the frame
+        fg = img.resize((round(img.width * cover), round(img.height * cover)), Image.LANCZOS)
+        l, t = (fg.width - bw) // 2, (fg.height - bh) // 2
+        fg = fg.crop((l, t, l + bw, t + bh))
+    else:                                           # maps, documents: show the whole picture
+        sc = min(bw / img.width, bh / img.height)
+        fg = img.resize((round(img.width * sc), round(img.height * sc)), Image.LANCZOS)
+    fg = fg.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=2))
+    y = int(H * 0.09) + (bh - fg.height) // 2
+    bg.paste(fg, ((W - fg.width) // 2, y))
+    bg.save(dst, quality=95)
+
+
 def place_picture(raw, kind, W, H, dst):
-    """Archive pictures that are a very different shape from the video are shown whole."""
+    """Archive pictures: big framed picture in vertical videos, whole picture in wide videos
+    when the shape is very different; photos and AI pictures fill the screen."""
     with Image.open(raw) as im:
         ratio = im.width / im.height
-    if kind == "archive" and abs(ratio - W / H) > 0.35:
+    if kind == "archive" and H > W:
+        fit_feature(raw, W, H, dst)
+    elif kind == "archive" and abs(ratio - W / H) > 0.35:
         fit_contain_blur(raw, W, H, dst)
     else:
         fit_cover(raw, W, H, dst)
-
-def fake_image(path, w, h, i):
-    colors = [(46, 125, 50), (255, 160, 0), (2, 119, 189), (142, 36, 170), (216, 67, 21)]
-    c = colors[i % len(colors)]
-    img = Image.new("RGB", (w, h), c)
-    d = ImageDraw.Draw(img)
-    for k in range(0, max(w, h), 60):
-        d.line([(k, 0), (0, k)], fill=tuple(min(255, x + 40) for x in c), width=8)
-    d.ellipse([w * .3, h * .3, w * .7, h * .55], fill=(255, 255, 255))
-    img.save(path)
-
-
-def fit_cover(src, W, H, dst):
-    img = Image.open(src).convert("RGB")
-    scale = max(W / img.width, H / img.height)
-    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
-    left, top = (img.width - W) // 2, (img.height - H) // 2
-    img = img.crop((left, top, left + W, top + H))
-    img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
-    img.save(dst, quality=95)
-
 
 
 # ----------------------------------------------------------------- captions
@@ -819,7 +826,7 @@ def make_voice(text, path, mode):
              "-q:a", "4", str(path)])
         return []
     global VOICE
-    rate = "+8%" if mode == "short" else "+3%"
+    rate = "+6%" if mode == "short" else "+3%"
     backups = [VOICE, VOICE, VOICE, "en-US-ChristopherNeural", "en-US-GuyNeural",
                "en-US-EricNeural", VOICE, "en-US-BrianNeural"]
     for attempt, voice in enumerate(backups):
@@ -834,6 +841,18 @@ def make_voice(text, path, mode):
         time.sleep(min(15 * (attempt + 1), 60))     # Microsoft limits: wait longer each time
     VOICE = backups[0]
     raise RuntimeError("Voice generation failed")
+
+
+def trim_voice(src, timings, dst):
+    """Edge TTS puts ~0.7 s of silence before and after every clip, which made the narration
+    stop-and-go between scenes. Cut the audio to the spoken words and shift the word timings."""
+    if not timings:
+        return src, timings
+    start = max(0.0, timings[0][0] - 0.06)
+    end = min(duration(src), timings[-1][1] + 0.18)
+    run(["ffmpeg", "-y", "-i", str(src), "-ss", f"{start:.3f}", "-to", f"{end:.3f}",
+         "-c:a", "aac", "-b:a", "192k", str(dst)])
+    return dst, [(a - start, b - start) for a, b in timings]
 
 
 def duration(path):
@@ -859,7 +878,7 @@ def scene_clip(img, caps, audio, dst, W, H, idx, dur):
         vf += (f"[{last}][{k + 2}:v]overlay=0:0:format=auto:"
                f"enable='between(t,{s:.3f},{e:.3f})'[v{k + 1}];")
         last = f"v{k + 1}"
-    vf += f"[{last}]format=yuv420p[v];[1:a]apad=pad_dur=0.35,aresample=44100[a]"
+    vf += f"[{last}]format=yuv420p[v];[1:a]apad=pad_dur=0.12,aresample=44100[a]"
     run(["ffmpeg", "-y", *inputs,
          "-filter_complex", vf, "-map", "[v]", "-map", "[a]",
          "-t", f"{dur:.3f}", "-r", str(FPS),
@@ -906,7 +925,8 @@ def build(mode):
             last_good = img
         aud = WORK / f"voice{i:03d}.mp3"
         timings = make_voice(sc["text"], aud, mode)
-        dur = duration(aud) + 0.35
+        aud, timings = trim_voice(aud, timings, WORK / f"voicet{i:03d}.m4a")
+        dur = duration(aud) + 0.12
         caps = caption_track(sc["text"], timings, dur, W, H, p, f"cap{i:03d}",
                              show_brand=(mode == "short" or i == 0))
         clip = WORK / f"clip{i:03d}.mp4"
