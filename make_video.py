@@ -41,18 +41,15 @@ MUSIC_FILE = ROOT / "music.mp3"          # optional: add your own royalty-free t
 CHANNEL_NAME = os.getenv("CHANNEL_NAME", "History Unsolved")
 VOICE = os.getenv("TTS_VOICE", "en-US-ChristopherNeural")   # deep, calm documentary voice
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-# Free plan (Dec 2026): Flash ~20 requests/day per model, Flash-Lite ~500/day per model.
-# Writing and fact-checking need accuracy, so the stronger Flash models go first (a video needs
-# only ~2-6 requests); Flash-Lite models are the backup when Flash quota is used up.
+# Free plan (Dec 2026): Flash-Lite ~500 requests/day per model (fast), Flash only ~20/day and often
+# slow to answer. Every draft is fact-checked and rewritten if needed, so Flash-Lite goes first.
 GEMINI_MODELS = [m for m in [
     os.getenv("GEMINI_MODEL", "").strip(),
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-3.6-flash",
-    "gemini-flash-latest",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-flash-lite-latest",
+    "gemini-3.8-flash",
+    "gemini-flash-latest",
 ] if m]
 GEMINI_IMAGE_MODELS = [m for m in [
     os.getenv("GEMINI_IMAGE_MODEL", "").strip(),
@@ -123,7 +120,7 @@ def gemini(prompt, temperature=0.9):
         }
         for attempt in range(2):
             try:
-                r = requests.post(url, json=body, timeout=120,
+                r = requests.post(url, json=body, timeout=75,
                                   headers={"x-goog-api-key": GEMINI_KEY})
                 if r.status_code in (400, 403, 404, 429):
                     last_err = f"{model}: {r.status_code} {r.text[:150]}"
@@ -141,8 +138,9 @@ def gemini(prompt, temperature=0.9):
             except (ValueError, KeyError) as e:
                 last_err = f"{model}: bad answer {e}"
             except requests.RequestException as e:
-                last_err = f"{model}: {e}"
-                time.sleep(10)
+                last_err = f"{model}: {type(e).__name__}"
+                log("  Gemini", last_err, "- trying the next model")
+                break                           # slow / unreachable model -> next model now
     raise RuntimeError("Gemini failed. Last error: " + str(last_err))
 
 
@@ -359,7 +357,15 @@ def _plain(htmltext):
     return html.unescape(re.sub(r"<[^>]+>", "", htmltext or "")).strip()
 
 
-def commons_image(query, path, avoid):
+STOP = {"the", "a", "an", "of", "and", "in", "on", "at", "to", "for", "with", "from", "by",
+        "painting", "photo", "photograph", "map", "old", "image", "picture", "drawing", "illustration"}
+
+
+def _keywords(text):
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2 and w not in STOP}
+
+
+def commons_image(query, path, avoid, topic=""):
     """A real archive picture from Wikimedia Commons with a free licence (public domain, CC0,
     CC BY, CC BY-SA). Credits for CC BY / BY-SA pictures are collected for the description."""
     if not query:
@@ -381,6 +387,12 @@ def commons_image(query, path, avoid):
         lic = _plain((meta.get("LicenseShortName") or {}).get("value", ""))
         url = info.get("thumburl") or info.get("url")
         title = pg.get("title", "")
+        # the file name must really be about the search (e.g. not a baseball player called Briggs)
+        want, have, about = _keywords(query), _keywords(title), _keywords(topic)
+        if len(want & have) < min(2, len(want)):
+            continue
+        if about and not (about & have) and len(want & have) < 3:
+            continue                    # generic match (e.g. "personal items") from another story
         if (not url or title in avoid or info.get("mime") not in ("image/jpeg", "image/png")
                 or info.get("width", 0) < 500 or info.get("height", 0) < 400
                 or not FREE_LICENCE.search(lic)):
@@ -429,11 +441,14 @@ def pixabay_image(query, path, avoid):
     return False
 
 
-def get_image(scene, path, p, seed, avoid):
+def get_image(scene, path, p, seed, avoid, topic=""):
     """Real archive picture -> Pixabay photo -> Gemini image. Returns the kind found, or False."""
     q = (scene.get("search") or "").strip()
-    for query in [q, " ".join(q.split()[:2])]:
-        kind = commons_image(query, path, avoid)
+    tries = [q]
+    if topic and not (_keywords(topic) & _keywords(q)):
+        tries.append(f"{topic} {q}")
+    for query in tries:
+        kind = commons_image(query, path, avoid, topic)
         if kind:
             return kind
     for query in [q, " ".join(q.split()[:2]), "ancient ruins"]:
@@ -705,7 +720,7 @@ def make_thumbnail(data, mode, fallback_img, seed):
         fake_image(raw, p["gen_w"], p["gen_h"], 3)
         ok = True
     else:
-        ok = get_image(scene, raw, p, seed, avoid=set())
+        ok = get_image(scene, raw, p, seed, avoid=set(), topic=data.get("topic", ""))
     base = WORK / "thumb_base.jpg"
     fit_cover(raw if ok else fallback_img, W, H, base)
     img = Image.open(base).convert("RGB")
@@ -877,7 +892,7 @@ def build(mode):
             fake_image(raw, p["gen_w"], p["gen_h"], i)
             kind = "photo"
         else:
-            kind = get_image(sc, raw, p, base_seed + i, used)
+            kind = get_image(sc, raw, p, base_seed + i, used, data.get("topic", ""))
         if kind:
             place_picture(raw, kind, W, H, img)
             last_good = img
