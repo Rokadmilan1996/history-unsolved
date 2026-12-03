@@ -41,14 +41,18 @@ MUSIC_FILE = ROOT / "music.mp3"          # optional: add your own royalty-free t
 CHANNEL_NAME = os.getenv("CHANNEL_NAME", "History Unsolved")
 VOICE = os.getenv("TTS_VOICE", "en-US-ChristopherNeural")   # deep, calm documentary voice
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-# Free plan (Dec 2026): Flash-Lite ~500 requests/day per model, Flash only ~20/day -> Lite first
+# Free plan (Dec 2026): Flash ~20 requests/day per model, Flash-Lite ~500/day per model.
+# Writing and fact-checking need accuracy, so the stronger Flash models go first (a video needs
+# only ~2-6 requests); Flash-Lite models are the backup when Flash quota is used up.
 GEMINI_MODELS = [m for m in [
     os.getenv("GEMINI_MODEL", "").strip(),
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+    "gemini-flash-latest",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-flash-lite-latest",
-    "gemini-2.5-flash-lite",
-    "gemini-flash-latest",
 ] if m]
 GEMINI_IMAGE_MODELS = [m for m in [
     os.getenv("GEMINI_IMAGE_MODEL", "").strip(),
@@ -144,6 +148,24 @@ def gemini(prompt, temperature=0.9):
 
 
 def write_script(mode, history):
+    """Two different topics at most; each gets up to 3 fact-checked drafts."""
+    skip = []
+    for _ in range(2):
+        try:
+            return _write_script(mode, history + skip)
+        except FactCheckFailed as e:
+            log(str(e), "- trying a different mystery")
+            skip.append(e.topic)
+    raise RuntimeError("Two topics failed the fact-check - no video this time")
+
+
+class FactCheckFailed(RuntimeError):
+    def __init__(self, topic):
+        super().__init__(f"Topic '{topic}' did not pass the fact-check")
+        self.topic = topic
+
+
+def _write_script(mode, history):
     p = PROFILES[mode]
     used = ", ".join(history[-300:]) or "none yet"
     if mode == "short":
@@ -205,10 +227,11 @@ Return ONLY valid JSON in this exact shape:
         log("Fact-check found problems:", problems)
         if attempt == 2:
             break
-        data = gemini(prompt + "\n\nYour previous draft had these accuracy problems - fix them "
-                      "(remove or correct the claims, mark theories as theories):\n- "
+        data = gemini(prompt + "\n\nKeep the SAME mystery. Your previous draft had these accuracy "
+                      "problems - fix exactly these (correct the claim, or remove it if unsure; mark "
+                      "theories as theories) and change nothing else that is correct:\n- "
                       + "\n- ".join(problems) + "\n\nPrevious draft:\n" + json.dumps(data))
-    raise RuntimeError("Script did not pass the fact-check 3 times - no video this time")
+    raise FactCheckFailed(data.get("topic") or data.get("title", "?"))
 
 
 def fact_check(data):
