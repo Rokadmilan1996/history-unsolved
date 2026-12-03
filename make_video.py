@@ -193,7 +193,7 @@ Return ONLY valid JSON in this exact shape:
   "scenes": [{{"text": "narration", "search": "...", "image_prompt": "..."}}]
 }}"""
     data = gemini(prompt)
-    for attempt in range(2):
+    for attempt in range(3):
         scenes = [s for s in data.get("scenes", []) if s.get("text") and s.get("image_prompt")]
         if len(scenes) < 4:
             raise RuntimeError("Script too short, Gemini answer: " + json.dumps(data)[:500])
@@ -203,36 +203,51 @@ Return ONLY valid JSON in this exact shape:
             log("Fact-check: OK")
             return data
         log("Fact-check found problems:", problems)
-        if attempt == 1:
+        if attempt == 2:
             break
         data = gemini(prompt + "\n\nYour previous draft had these accuracy problems - fix them "
                       "(remove or correct the claims, mark theories as theories):\n- "
                       + "\n- ".join(problems) + "\n\nPrevious draft:\n" + json.dumps(data))
-    raise RuntimeError("Script did not pass the fact-check twice - no video this time")
+    raise RuntimeError("Script did not pass the fact-check 3 times - no video this time")
 
 
 def fact_check(data):
-    """Second, strict Gemini pass. Returns a list of problems (empty = OK)."""
+    """Second, strict Gemini pass. Returns a list of MAJOR problems (empty = OK).
+    Minor wording or precision notes are logged but do not stop the video."""
     narration = "\n".join(s["text"] for s in data["scenes"])
-    prompt = f"""You are a strict history fact-checker for a documentary channel.
+    prompt = f"""You are a careful history fact-checker for a documentary channel.
 
-Check this narration and title. Flag ONLY real problems:
-- a statement presented as fact that is false, invented, or not supported by mainstream historians
-- a wrong name, date, place or number
-- a theory or legend presented as proven fact
-Do NOT flag style, drama, or claims correctly marked as theories/legends/"historians believe".
+Check this narration and title. Report a problem ONLY if you are confident it is real:
+- MAJOR: a statement presented as fact that is false or invented, a wrong name/date/place/number,
+  or a theory/legend presented as proven fact.
+- MINOR: anything else (slightly vague wording, missing context, simplification, spelling style).
+Do not report claims that are correctly marked as theories, legends or "historians believe".
+Do not report a problem if the text already says the correct thing.
 
 TITLE: {data.get('title', '')}
 NARRATION:
 {narration}
 
-Return ONLY JSON: {{"problems": ["short description of each real problem"]}} (empty list if all is fine)."""
+Return ONLY JSON: {{"problems": [{{"severity": "MAJOR" or "MINOR", "issue": "short description"}}]}}
+(empty list if all is fine)."""
     try:
         res = gemini(prompt, temperature=0.0)
     except Exception as e:
         log("  fact-check unavailable:", e)
         return ["fact-check could not run"]
-    return [str(x) for x in res.get("problems", []) if str(x).strip()]
+    major = []
+    for x in res.get("problems", []):
+        if isinstance(x, dict):
+            sev, issue = str(x.get("severity", "")).upper(), str(x.get("issue", "")).strip()
+        else:
+            sev, issue = "MAJOR", str(x).strip()
+        if not issue:
+            continue
+        if sev.startswith("MAJOR"):
+            major.append(issue)
+        else:
+            log("  fact-check note (minor, ignored):", issue[:160])
+    return major
 
 
 def fake_script(mode):
