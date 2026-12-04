@@ -225,6 +225,7 @@ Return ONLY valid JSON in this exact shape:
   "scenes": [{{"text": "narration", "search": "...", "image_prompt": "..."}}]
 }}"""
     data = gemini(prompt)
+    data = ensure_length(data, prompt, p)
     for attempt in range(3):
         scenes = [s for s in data.get("scenes", []) if s.get("text") and s.get("image_prompt")]
         if len(scenes) < 4:
@@ -242,6 +243,31 @@ Return ONLY valid JSON in this exact shape:
                       "theories as theories) and change nothing else that is correct:\n- "
                       + "\n- ".join(problems) + "\n\nPrevious draft:\n" + json.dumps(data))
     raise FactCheckFailed(data.get("topic") or data.get("title", "?"))
+
+
+def narration_words(data):
+    return sum(len(str(s.get("text", "")).split()) for s in data.get("scenes", []))
+
+
+def ensure_length(data, prompt, p):
+    """Flash-Lite often writes too little. If the draft is clearly shorter than asked, ask once
+    for a longer version of the same topic (keeps Shorts around 60-70 s)."""
+    want = int(p["words"].split()[0])
+    have = narration_words(data)
+    if have >= want * 0.85:
+        return data
+    log(f"Script has {have} words, wanted {p['words']} - asking for a longer version")
+    try:
+        longer = gemini(prompt + f"\n\nYour previous draft (below) has only {have} words of narration. "
+                        f"Rewrite it about the SAME topic with {p['words']} words: add scenes with more "
+                        f"real, vivid details. Keep every fact accurate.\n\nPrevious draft:\n"
+                        + json.dumps(data))
+        if narration_words(longer) > have and len(longer.get("scenes", [])) >= 4:
+            log(f"  longer draft: {narration_words(longer)} words")
+            return longer
+    except Exception as e:
+        log("  could not get a longer draft:", e)
+    return data
 
 
 def fact_check(data):
