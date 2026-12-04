@@ -1020,15 +1020,7 @@ def build(mode):
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
 
     final = OUT / "video.mp4"
-    if MUSIC_FILE.exists():
-        log("Adding background music")
-        run(["ffmpeg", "-y", "-i", str(joined), "-stream_loop", "-1", "-i", str(MUSIC_FILE),
-             "-filter_complex",
-             "[1:a]volume=0.10[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]",
-             "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-             "-movflags", "+faststart", str(final)])
-    else:
-        run(["ffmpeg", "-y", "-i", str(joined), "-c", "copy", "-movflags", "+faststart", str(final)])
+    add_music(joined, final)
 
     description = data.get("description", "").strip()
     note = ("\n\nNarration is AI-assisted. Archive pictures are public domain or freely licensed "
@@ -1047,6 +1039,63 @@ def build(mode):
     history.append(meta["topic"])
     save_history(history)
     log(f"DONE: {final} ({meta['seconds']} s)")
+
+
+# ----------------------------------------------------------------- background music
+# 4 chords x 3 notes (Hz); tempo = arpeggio steps per second
+MUSIC_MOODS = {
+  "mystery": dict(ch=[[220.0,261.63,329.63],[174.61,220.0,261.63],[196.0,246.94,293.66],[164.81,207.65,246.94]], step=4, seg=4.0, kick=1.0),
+  "space":   dict(ch=[[293.66,440.0,587.33],[233.08,349.23,466.16],[349.23,523.25,698.46],[261.63,392.0,523.25]], step=3, seg=5.0, kick=2.0),
+  "nature":  dict(ch=[[261.63,329.63,392.0],[196.0,246.94,293.66],[220.0,261.63,329.63],[174.61,220.0,261.63]], step=5, seg=3.2, kick=0.6),
+}
+def _chord_note(ch, i, seg):
+    e = str(ch[3][i])
+    for k in (2, 1, 0):
+        e = f"if(eq(mod(floor(t/{seg}),4),{k}),{ch[k][i]},{e})"
+    return e
+def _music_expr(m):
+    ch, step, seg, kick = m["ch"], m["step"], m["seg"], m["kick"]
+    n = [_chord_note(ch, i, seg) for i in range(3)]
+    # arpeggio: up-down pattern 0 1 2 1, plucked
+    idx = f"mod(floor(t*{step}),4)"
+    arp_f = f"if(eq({idx},0),{n[0]},if(eq({idx},2),{n[2]},{n[1]}))*2"
+    arp = f"0.30*exp(-7*mod(t,1/{step}))*(sin(2*PI*({arp_f})*t)+0.3*sin(4*PI*({arp_f})*t))"
+    pad = "0.10*(" + "+".join(f"sin(2*PI*({x})*t)+0.33*sin(6*PI*({x})*t)" for x in n) + ")"
+    bass = f"0.28*sin(2*PI*({n[0]})/4*t)*(0.6+0.4*(1-exp(-4*mod(t,{kick}))))"
+    kk = f"0.55*sin(2*PI*(45+90*exp(-30*mod(t,{kick})))*mod(t,{kick}))*exp(-9*mod(t,{kick}))"
+    return f"{arp}+{pad}+{bass}+{kk}"
+def make_music(dur, out, mood):
+    """Copyright-free background music made right here: soft beat, bass, pad and a plucked
+    arpeggio over 4 chords (different mood per channel)."""
+    e = _music_expr(MUSIC_MOODS[mood])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{e}':s=44100:d={dur}",
+                    "-af", f"aecho=0.8:0.6:90|180:0.25|0.15,highpass=f=35,lowpass=f=6000,"
+                           f"afade=t=in:d=1.5,afade=t=out:st={max(0, dur - 2.5)}:d=2.5,loudnorm=I=-18:TP=-2",
+                    "-ac", "2", "-ar", "44100", out], check=True)
+
+
+MUSIC_MOOD = os.getenv("MUSIC_MOOD", "mystery")
+
+
+def add_music(joined, final):
+    """Own music file (music.mp3) if present, else generated music; music ducks under the voice."""
+    music = MUSIC_FILE
+    if not MUSIC_FILE.exists():
+        music = WORK / "music.wav"
+        try:
+            make_music(round(duration(joined) + 0.5, 2), str(music), MUSIC_MOOD)
+        except Exception as e:
+            log("music could not be made, video without music:", e)
+            run(["ffmpeg", "-y", "-i", str(joined), "-c", "copy", "-movflags", "+faststart", str(final)])
+            return
+    log("Adding background music")
+    run(["ffmpeg", "-y", "-i", str(joined), "-stream_loop", "-1", "-i", str(music),
+         "-filter_complex",
+         "[1:a]volume=0.55,aresample=44100[m];[0:a]asplit=2[v][vs];"
+         "[m][vs]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=600[md];"
+         "[v][md]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]",
+         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+         "-movflags", "+faststart", str(final)])
 
 
 # ----------------------------------------------------------------- 5. youtube
