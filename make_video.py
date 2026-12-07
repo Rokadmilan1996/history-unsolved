@@ -1114,6 +1114,18 @@ def add_music(joined, final):
 
 
 # ----------------------------------------------------------------- 5. youtube
+SHOP_URL = "https://rokadmilan1996.github.io/history-unsolved/"
+
+
+def with_shop_link(description):
+    """Add the channel's recommended-products page (Amazon Associates) to the YouTube description."""
+    if SHOP_URL in description:
+        return description
+    line = ("\n\n🛒 Mystery & history books we recommend: " + SHOP_URL +
+            "\n(As an Amazon Associate I earn from qualifying purchases.)")
+    return (description.rstrip() + line)[:4990]
+
+
 def upload():
     if os.getenv("AUTO_UPLOAD", "true").lower() != "true":
         log("AUTO_UPLOAD is false, skipping YouTube upload")
@@ -1128,7 +1140,7 @@ def upload():
                         scopes=["https://www.googleapis.com/auth/youtube.upload"])
     yt = gbuild("youtube", "v3", credentials=creds)
     meta = json.loads((OUT / "meta.json").read_text())
-    body = {"snippet": {"title": meta["title"], "description": meta["description"],
+    body = {"snippet": {"title": meta["title"], "description": with_shop_link(meta["description"]),
                         "tags": meta["tags"][:30], "categoryId": "27",   # 27 = Education
                         "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": {"privacyStatus": os.getenv("YT_PRIVACY", "public"),
