@@ -227,8 +227,14 @@ Return ONLY valid JSON in this exact shape:
     data = gemini(prompt)
     data = ensure_length(data, prompt, p)
     for attempt in range(3):
-        scenes = [s for s in data.get("scenes", []) if s.get("text") and s.get("image_prompt")]
+        if not isinstance(data, dict):
+            data = {}
+        scenes = [s for s in data.get("scenes", [])
+                  if isinstance(s, dict) and s.get("text") and s.get("image_prompt")]
         if len(scenes) < 4:
+            if attempt > 0:      # a broken re-draft: try the next topic instead of crashing
+                log("Re-draft came back broken, trying another topic")
+                raise FactCheckFailed(data.get("topic") or data.get("title", "?"))
             raise RuntimeError("Script too short, Gemini answer: " + json.dumps(data)[:500])
         data["scenes"] = scenes
         problems = fact_check(data)
@@ -246,7 +252,8 @@ Return ONLY valid JSON in this exact shape:
 
 
 def narration_words(data):
-    return sum(len(str(s.get("text", "")).split()) for s in data.get("scenes", []))
+    return sum(len(str(s.get("text", "")).split()) for s in data.get("scenes", [])
+               if isinstance(s, dict))
 
 
 def ensure_length(data, prompt, p):
