@@ -473,19 +473,21 @@ def pixabay_image(query, path, avoid):
     try:
         r = requests.get("https://pixabay.com/api/", timeout=40, params={
             "key": PIXABAY_KEY, "q": query[:100], "image_type": "photo", "safesearch": "true",
-            "per_page": 20, "order": "popular"})
+            "per_page": 20, "min_width": 1280, "min_height": 1280, "order": "popular"})
         hits = r.json().get("hits", [])
     except Exception as e:
         log("  pixabay error", e)
         return False
     for h in hits:
-        url = h.get("largeImageURL")
+        url = h.get("fullHDURL") or h.get("imageURL") or h.get("largeImageURL")
         if not url or url in avoid:
             continue
         try:
             img = requests.get(url, timeout=60)
             path.write_bytes(img.content)
             Image.open(path).verify()
+            if min(Image.open(path).size) < 720:          # HD only: skip small pictures
+                continue
         except Exception:
             continue
         avoid.add(url)
