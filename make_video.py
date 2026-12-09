@@ -223,7 +223,7 @@ RETENTION (very important - viewers swipe away within 2 seconds)
 - Title: put the most famous name or keyword in it (what people would type in search) plus a curiosity gap - still 100% honest.
 
 STRICT RULES
-- Accuracy first. Use only facts that mainstream historians and encyclopedias agree on: real names, real places, real dates. Never invent quotes, numbers, names or events. If a detail is uncertain, say "historians believe" or leave it out. Theories must be presented as theories, never as facts. No conspiracy claims presented as true, no politics, no graphic violence.
+- Accuracy first. Use only facts that mainstream historians and encyclopedias agree on: real names, real places, real dates. Never invent quotes, numbers, names or events. If a detail is uncertain, say "historians believe" or leave it out. Theories must be presented as theories, never as facts. No conspiracy claims presented as true, no politics, no graphic violence. Only REAL, documented events: never use stories that historians consider hoaxes, fabrications or later inventions (for example the Anjikuni Lake village, the Philadelphia Experiment); check every place, date and name.
 - Simple, gripping American English, like a documentary narrator. Short sentences. Total narration: {p['words']} words.
 - {p['scenes']} scenes. Each scene: narration of 1-2 sentences (max 30 words). Build suspense: hook, the known facts with vivid real details, the strange clues, the theories, an open ending.
 - For EVERY scene give:
