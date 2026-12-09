@@ -335,11 +335,13 @@ Return ONLY JSON: {{"problems": [{{"severity": "MAJOR" or "MINOR", "issue": "sho
         if not issue:
             continue
         low = issue.lower()
-        serious = any(w in low for w in (
-            "hoax", "myth", "fabricat", "fictional", "invented", "not an actual", "never happened",
-            "not true", "false", "incorrect", "wrong", "inaccurate", "mistaken", "misattribut",
-            "actually", "not real", "no evidence", "urban legend", "debunked",
-            "but the text", "but the narration", "whereas", "frames it as", "claims that"))
+        # Safer rule: every note blocks the video UNLESS it is clearly only about style.
+        style_only = any(w in low for w in (
+            "vague", "wording", "phrasing", "simplif", "style", "spelling", "grammar",
+            "could be clearer", "more precise", "nitpick", "slightly", "tone"))
+        serious = not style_only or any(w in low for w in (
+            "hoax", "myth", "false", "incorrect", "wrong", "inaccurate", "not true", "actually",
+            "understatement", "overstatement", "exaggerat", "outdated", "not "))
         if sev.startswith("MAJOR") or serious:       # the checker sometimes calls real errors "minor"
             major.append(issue)
         else:
