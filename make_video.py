@@ -1144,7 +1144,8 @@ def upload():
                         "tags": meta["tags"][:30], "categoryId": "27",   # 27 = Education
                         "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": {"privacyStatus": os.getenv("YT_PRIVACY", "public"),
-                       "selfDeclaredMadeForKids": False}}
+                       "selfDeclaredMadeForKids": False,
+                       "containsSyntheticMedia": True}}
     req = yt.videos().insert(part="snippet,status", body=body,
                              media_body=MediaFileUpload(str(OUT / "video.mp4"), resumable=True,
                                                         chunksize=8 * 1024 * 1024))
