@@ -338,7 +338,8 @@ Return ONLY JSON: {{"problems": [{{"severity": "MAJOR" or "MINOR", "issue": "sho
         serious = any(w in low for w in (
             "hoax", "myth", "fabricat", "fictional", "invented", "not an actual", "never happened",
             "not true", "false", "incorrect", "wrong", "inaccurate", "mistaken", "misattribut",
-            "actually", "not real", "no evidence", "urban legend", "debunked"))
+            "actually", "not real", "no evidence", "urban legend", "debunked",
+            "but the text", "but the narration", "whereas", "frames it as", "claims that"))
         if sev.startswith("MAJOR") or serious:       # the checker sometimes calls real errors "minor"
             major.append(issue)
         else:
