@@ -494,7 +494,8 @@ def commons_image(query, path, avoid, topic=""):
 
 PX_BAD_TAGS = {"programming", "html", "javascript", "laptop", "smartphone", "selfie", "fashion",
                "model", "business", "office", "website", "cartoon", "illustration", "render",
-               "eiffel", "toy", "logo"}
+               "eiffel", "toy", "logo", "stolperstein", "stolpersteine", "holocaust", "memorial", "grave",
+               "gravestone", "tombstone", "cemetery", "funeral", "coffin", "corpse", "blood"}
 
 
 def pixabay_image(query, path, avoid):
