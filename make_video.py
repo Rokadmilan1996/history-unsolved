@@ -498,6 +498,10 @@ PX_BAD_TAGS = {"programming", "html", "javascript", "laptop", "smartphone", "sel
                "gravestone", "tombstone", "cemetery", "funeral", "coffin", "corpse", "blood"}
 
 
+MUST_WORDS = {"winter", "snow", "snowy", "ice", "frozen", "desert", "night", "underwater",
+              "jungle", "ocean", "sea", "storm", "fire", "ship", "plane", "aircraft"}
+
+
 def pixabay_image(query, path, avoid):
     if not (PIXABAY_KEY and query):
         return False
@@ -518,6 +522,8 @@ def pixabay_image(query, path, avoid):
         # lockbox', no laptop code or modern people in a history/space story)
         tags = _keywords(h.get("tags", ""))
         if len(want & tags) < min(2, len(want)) or tags & PX_BAD_TAGS:
+            continue
+        if (want & MUST_WORDS) - tags:   # 'winter mountains' must not show a green summer meadow
             continue
         try:
             img = requests.get(url, timeout=60)
