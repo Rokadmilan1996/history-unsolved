@@ -175,6 +175,31 @@ class FactCheckFailed(RuntimeError):
         self.topic = topic
 
 
+_GENERIC = {"the", "a", "an", "of", "and", "in", "on", "at", "to", "with", "that", "who", "this",
+            "lost", "mystery", "mysteries", "disappearance", "disappeared", "vanished", "vanishing",
+            "unsolved", "unexplained", "strange", "secret", "secrets", "shorts", "incident", "case",
+            "story", "truth", "real", "history", "historical", "animal", "animals", "space", "facts",
+            "fact", "why", "how", "what", "its", "his", "her", "their", "was", "were", "is", "are",
+            "can", "has", "have", "from", "into", "over", "still", "most", "world", "worlds"}
+
+
+def _key_words(text):
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+            if w not in _GENERIC and (len(w) > 2 or w.isdigit())}
+
+
+def _repeat_of(data, history):
+    """Return the earlier topic this draft repeats (e.g. 'flight 19' again), or None."""
+    if not isinstance(data, dict):
+        return None
+    new = _key_words(f"{data.get('topic', '')} {data.get('title', '')}")
+    for old in history:
+        ok = _key_words(old)
+        if ok and len(new & ok) >= min(2, len(ok)):
+            return old
+    return None
+
+
 def _write_script(mode, history):
     p = PROFILES[mode]
     used = ", ".join(history[-300:]) or "none yet"
@@ -252,6 +277,16 @@ Return ONLY valid JSON in this exact shape:
   "scenes": [{{"text": "narration", "search": "...", "image_prompt": "..."}}]
 }}"""
     data = gemini(prompt)
+    for _rep in range(2):                 # never make the same topic twice
+        same = _repeat_of(data, history)
+        if not same:
+            break
+        log(f"Topic repeats an earlier video ('{same}') - asking for a different one")
+        data = gemini(prompt + f"\n\nIMPORTANT: '{same}' was ALREADY covered. Pick a completely "
+                      "different topic that is not in the used list.")
+    else:
+        if _repeat_of(data, history):
+            raise FactCheckFailed((data or {}).get("topic") or "repeat")
     data = ensure_length(data, prompt, p)
     for attempt in range(3):
         if not isinstance(data, dict):
