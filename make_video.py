@@ -184,7 +184,11 @@ def _write_script(mode, history):
             "a disappearance, a lost city or treasure, a strange artifact, an undeciphered text, an "
             "unexplained event or an ancient structure. Prefer mysteries that people in the USA and UK "
             "love (American history, shipwrecks, lost expeditions, ancient Egypt, Rome, Vikings, etc.). "
-            "FIRST 2 SECONDS (most viewers decide here): scene 1 is ONE punchy statement of max 10 words that names the subject and its single most shocking TRUE fact, e.g. 'In 1872 a ship was found sailing with nobody aboard.'. A statement, not a question; no setup, no 'Did you know'. Scene 2 immediately opens a question that only the last scenes answer. SHORT TITLE: max 50 characters before #Shorts, starts with the subject's name or 'This', one strong verb, a clear curiosity gap, e.g. 'The Ship That Sailed With No One Aboard #Shorts'. Tell what is KNOWN, then what is "
+            "WHAT WORKS ON THIS CHANNEL (real data): real people, ships, planes or soldiers who VANISHED "
+            "(a judge who stepped into a cab and was never seen again, a battalion that marched into a "
+            "cloud, a Navy ship lost with 300 men) and lost treasure (Oak Island). WHAT FAILS: UFO/alien "
+            "stories like Roswell, and topics already covered recently. "
+            "FIRST 2 SECONDS (most viewers decide here): scene 1 is ONE punchy statement of max 10 words that names the subject and its single most shocking TRUE fact, e.g. 'In 1872 a ship was found sailing with nobody aboard.'. A statement, not a question; no setup, no 'Did you know'. Scene 2 immediately opens a question that only the last scenes answer. SHORT TITLE: max 50 characters before #Shorts, starts with the subject's name or 'This', one strong verb, a clear curiosity gap. Best titles here: 'The Judge Who Vanished Into Thin Air', 'The Navy Ship That Vanished With 300 Men', 'The Medieval Book No One Can Read' - use 'The [person/thing] That/Who [shocking verb]...'. Tell what is KNOWN, then what is "
             "still UNEXPLAINED, then the main theories, clearly called theories. Last scene: ask viewers "
             "which theory they believe, then 'Follow for more unsolved history!'"
         )
