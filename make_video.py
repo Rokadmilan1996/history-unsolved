@@ -1136,6 +1136,9 @@ def build(mode):
         f"TITLE:\n{meta['title']}\n\nDESCRIPTION:\n{meta['description']}\n\n"
         f"TAGS:\n{', '.join(tags)}\n")
     history.append(meta["topic"])
+    _t = re.sub(r"\s*#\w+", "", meta.get("title", "")).strip()
+    if _t and _t != meta["topic"]:
+        history.append(_t)      # the title too, so the repeat check also sees its wording
     save_history(history)
     log(f"DONE: {final} ({meta['seconds']} s)")
 
