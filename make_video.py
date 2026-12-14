@@ -326,17 +326,24 @@ def ensure_length(data, prompt, p):
     if have >= want * 0.85:
         return data
     log(f"Script has {have} words, wanted {p['words']} - asking for a longer version")
-    try:
-        longer = gemini(prompt + f"\n\nYour previous draft (below) has only {have} words of narration. "
-                        f"Rewrite it about the SAME topic with {p['words']} words: add scenes with more "
-                        f"real, vivid details. Keep every fact accurate.\n\nPrevious draft:\n"
-                        + json.dumps(data))
-        if narration_words(longer) > have and len(longer.get("scenes", [])) >= 4:
-            log(f"  longer draft: {narration_words(longer)} words")
-            return longer
-    except Exception as e:
-        log("  could not get a longer draft:", e)
-    return data
+    tries = 3 if want >= 600 else 1           # long videos: a 2-minute "long" video is not OK
+    best = data
+    for _ in range(tries):
+        have = narration_words(best)
+        try:
+            longer = gemini(prompt + f"\n\nYour previous draft (below) has only {have} words of narration. "
+                            f"Rewrite it about the SAME topic with {p['words']} words: add scenes with more "
+                            f"real, vivid details. Keep every fact accurate.\n\nPrevious draft:\n"
+                            + json.dumps(best))
+            if (isinstance(longer, dict) and narration_words(longer) > have
+                    and len(longer.get("scenes", [])) >= 4):
+                log(f"  longer draft: {narration_words(longer)} words")
+                best = longer
+        except Exception as e:
+            log("  could not get a longer draft:", e)
+        if narration_words(best) >= want * 0.85:
+            break
+    return best
 
 
 def fact_check(data):
