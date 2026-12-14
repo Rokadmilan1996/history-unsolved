@@ -366,7 +366,13 @@ Return ONLY JSON: {{"problems": [{{"severity": "MAJOR" or "MINOR", "issue": "sho
         log("  fact-check unavailable:", e)
         return ["fact-check could not run"]
     major = []
-    for x in res.get("problems", []):
+    if isinstance(res, dict):
+        items = res.get("problems", [])
+    elif isinstance(res, list):          # the model sometimes returns the list directly
+        items = res
+    else:
+        return ["fact-check answer could not be read"]
+    for x in items:
         if isinstance(x, dict):
             sev, issue = str(x.get("severity", "")).upper(), str(x.get("issue", "")).strip()
         else:
