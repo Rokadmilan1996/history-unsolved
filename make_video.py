@@ -213,6 +213,12 @@ def _write_script(mode, history):
             "(a judge who stepped into a cab and was never seen again, a battalion that marched into a "
             "cloud, a Navy ship lost with 300 men) and lost treasure (Oak Island). WHAT FAILS: UFO/alien "
             "stories like Roswell, and topics already covered recently. "
+            "WHAT VIEWERS SEARCH NOW (YouTube Research, Dec 2026): real archaeological discoveries "
+            "(strange burials, bones or objects found in caves, under deserts or in bogs), abandoned "
+            "places and ghost towns with a dark true story, myths about the past that new evidence "
+            "busted, and 'mysteries that will never be solved'. Good angle: 'they found X - and "
+            "something did not add up'. Use only real, documented finds; never present fringe claims "
+            "(lost civilisations hundreds of thousands of years old, giants, aliens) as fact. "
             "FIRST 2 SECONDS (most viewers decide here): scene 1 is ONE punchy statement of max 10 words that names the subject and its single most shocking TRUE fact, e.g. 'In 1872 a ship was found sailing with nobody aboard.'. A statement, not a question; no setup, no 'Did you know'. Scene 2 immediately opens a question that only the last scenes answer. SHORT TITLE: max 50 characters before #Shorts, starts with the subject's name or 'This', one strong verb, a clear curiosity gap. Best titles here: 'The Judge Who Vanished Into Thin Air', 'The Navy Ship That Vanished With 300 Men', 'The Medieval Book No One Can Read' - use 'The [person/thing] That/Who [shocking verb]...'. Tell what is KNOWN, then what is "
             "still UNEXPLAINED, then the main theories, clearly called theories. Last scene: ask viewers "
             "which theory they believe, then 'Follow for more unsolved history!'"
@@ -220,7 +226,10 @@ def _write_script(mode, history):
     else:
         task = (
             "Write ONE long YouTube video (about 8 minutes) as a countdown list, for example "
-            "'10 Disappearances History Still Can't Explain' or '12 Lost Cities Nobody Has Found'. "
+            "'10 Disappearances History Still Can't Explain', '12 Lost Cities Nobody Has Found', "
+            "'10 Strange Things Found Deep Inside Caves', '10 Mysteries That Will Never Be Solved', "
+            "'10 Abandoned Places With Dark Secrets' or '10 History Myths Busted by New Discoveries' "
+            "(these themes are what viewers search for now; real, documented cases only). "
             "Strong hook, short intro, then each item (name + 3-4 scenes: what is known, what is "
             "unexplained, the theories), then an outro asking viewers to subscribe and comment."
         )
