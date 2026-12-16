@@ -272,6 +272,8 @@ STRICT RULES
 - Title: gripping, curiosity-driven, max 70 characters, honest (no false claims){', end it with #Shorts' if mode == 'short' else ''}.
 - Description: 2-3 engaging sentences, a line "Sources: <2-3 well-known reference works or encyclopedia articles on this topic>", a subscribe line, then 5 relevant hashtags.
 - Tags: 15 relevant search tags.
+- search_question: the exact question a curious person would type into Google about this topic (max 60 characters, e.g. 'What happened to the Roanoke colony?').
+- related_questions: 2-3 other short questions people search that THIS script really answers (each max 60 characters).
 - THUMBNAIL: thumb_text = 2 to 4 gripping words in CAPITALS that are TRUE to the video (e.g. "THEY VANISHED", "NEVER DECODED"). thumb_search = 2-5 words for the single most striking real picture of this mystery. thumb_prompt = one dramatic picture description of it.
 
 Return ONLY valid JSON in this exact shape:
@@ -279,6 +281,8 @@ Return ONLY valid JSON in this exact shape:
   "topic": "short unique topic name, e.g. 'roanoke lost colony'",
   "title": "...",
   "description": "...",
+  "search_question": "...",
+  "related_questions": ["...", "..."],
   "tags": ["...", "..."],
   "thumb_text": "2-4 WORDS",
   "thumb_search": "...",
@@ -1144,6 +1148,15 @@ def build(mode):
     add_music(joined, final)
 
     description = data.get("description", "").strip()
+    if mode == "short":           # Google Web Story from the same pictures (never blocks the video)
+        try:
+            import web_story
+            web_story.save_story_assets(data, WORK, OUT)
+            url = web_story.story_url(OUT, ROOT / "docs")
+            if url:
+                description += f"\n\n📖 Read the picture story: {url}"
+        except Exception as e:
+            log("  web story assets skipped:", e)
     note = ("\n\nNarration is AI-assisted. Archive pictures are public domain or freely licensed "
             "(Wikimedia Commons); some photos from Pixabay.")
     if CREDITS:
@@ -1267,6 +1280,11 @@ def upload():
     vid = resp["id"]
     log("Uploaded: https://youtu.be/" + vid)
     (OUT / "youtube_id.txt").write_text(vid)
+    try:                          # publish the Web Story only after the video is safely up
+        import web_story
+        web_story.publish_story(OUT, ROOT / "docs", vid)
+    except Exception as e:
+        log("  web story skipped:", e)
     thumb = OUT / "thumbnail.jpg"
     if thumb.exists():
         try:
