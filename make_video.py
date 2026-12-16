@@ -560,7 +560,10 @@ def commons_image(query, path, avoid, topic=""):
 PX_BAD_TAGS = {"programming", "html", "javascript", "laptop", "smartphone", "selfie", "fashion",
                "model", "business", "office", "website", "cartoon", "illustration", "render",
                "eiffel", "toy", "logo", "stolperstein", "stolpersteine", "holocaust", "memorial", "grave",
-               "gravestone", "tombstone", "cemetery", "funeral", "coffin", "corpse", "blood"}
+               "gravestone", "tombstone", "cemetery", "funeral", "coffin", "corpse", "blood",
+               # fantasy art and modern scenes that do not show the real place (16 Dec, Pharos video)
+               "fantasy", "surreal", "manipulation", "photomontage", "dream", "fairytale", "fairy",
+               "car", "mirror", "traffic", "highway", "vehicle"}
 
 
 MUST_WORDS = {"winter", "snow", "snowy", "ice", "frozen", "desert", "night", "underwater",
