@@ -97,6 +97,15 @@ def _too_dark(path):
     return st.mean[0] < 3 or (st.mean[0] < 10 and st.stddev[0] < 4)
 
 
+def _is_title_card(path):
+    """True for the plain 'title card' the video uses when no photo fits (one colour + text).
+    Such a page looks empty in a story, so it is skipped."""
+    from PIL import ImageStat
+    im = Image.open(path).convert("RGB").resize((64, 64))
+    colours = len(set(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()))
+    return colours < 1200 and ImageStat.Stat(im.convert("L")).stddev[0] < 30
+
+
 def _frame(video, dst):
     """Take a bright frame from the clip (some stock clips start black or fade in)."""
     for t in ("2", "4", "1", "6", "0.5"):
@@ -132,7 +141,7 @@ def save_story_assets(data, work, out):
                 src = raw
             elif img.exists():
                 src = img
-            if src and src != vid and _too_dark(src):
+            if src and src != vid and (_too_dark(src) or _is_title_card(src)):
                 src = None                         # a black picture is not worth a page
             key = hashlib.md5(src.read_bytes()).hexdigest() if src else None
             if not src or key in seen or len(pages) >= MAX_PAGES:
