@@ -291,7 +291,7 @@ Return ONLY valid JSON in this exact shape:
   "scenes": [{{"text": "narration", "search": "...", "image_prompt": "..."}}]
 }}"""
     data = gemini(prompt)
-    for _rep in range(2):                 # never make the same topic twice
+    for _rep in range(5):                 # never make the same topic twice
         same = _repeat_of(data, history)
         if not same:
             break
@@ -300,7 +300,7 @@ Return ONLY valid JSON in this exact shape:
                       "different topic that is not in the used list.")
     else:
         if _repeat_of(data, history):
-            raise FactCheckFailed((data or {}).get("topic") or "repeat")
+            log("Gemini kept repeating old topics"); raise FactCheckFailed((data or {}).get("topic") or "repeat")
     data = ensure_length(data, prompt, p)
     for attempt in range(3):
         if not isinstance(data, dict):
