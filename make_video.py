@@ -900,6 +900,31 @@ def _split_lines(words, max_lines=3):
     return [" ".join(words[:2]), " ".join(words[2:4]), " ".join(words[4:])][:max_lines]
 
 
+def _thumb_extras(img, data, W, H):
+    """Long videos: a red arrow from the words to the subject, and for list videos
+    ("7 Animals...", "10 Stars...") a big number badge - both raise click-through."""
+    import math
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = W * 0.555, H * 0.66, W * 0.70, H * 0.52
+    ang = math.atan2(y1 - y0, x1 - x0)
+    def pt(dx, dy):
+        return (x0 + dx * math.cos(ang) - dy * math.sin(ang), y0 + dx * math.sin(ang) + dy * math.cos(ang))
+    L = math.hypot(x1 - x0, y1 - y0)
+    shaft, head = 16, 42
+    poly = [pt(0, -shaft), pt(L - head, -shaft), pt(L - head, -head), pt(L, 0),
+            pt(L - head, head), pt(L - head, shaft), pt(0, shaft)]
+    d.polygon([(x + 5, y + 6) for x, y in poly], fill=(0, 0, 0, 150))
+    d.polygon(poly, fill=(235, 30, 35, 255), outline=(255, 255, 255, 255), width=5)
+    m = re.match(r"\s*(\d{1,2})\b", data.get("title", ""))
+    if m:
+        r, cx, cy = 74, 104, 100
+        d.ellipse([cx - r + 5, cy - r + 7, cx + r + 5, cy + r + 7], fill=(0, 0, 0, 150))
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(235, 30, 35, 255), outline=(255, 255, 255, 255), width=6)
+        f = thumb_font(120 if len(m.group(1)) == 1 else 96)
+        d.text((cx, cy + 4), m.group(1), font=f, fill=(255, 255, 255), anchor="mm",
+               stroke_width=3, stroke_fill=(0, 0, 0))
+
+
 def make_thumbnail(data, mode, fallback_img, seed):
     """Professional thumbnail:
        - a real archive picture (or photo / AI image) for the mystery
@@ -920,6 +945,12 @@ def make_thumbnail(data, mode, fallback_img, seed):
     base = WORK / "thumb_base.jpg"
     fit_cover(raw if ok else fallback_img, W, H, base)
     img = Image.open(base).convert("RGB")
+    if not short:
+        # long-video thumbnail: zoom in toward the right side so the subject is bigger
+        # (subjects looked small on phones), and lift the brightness a little
+        zw, zh = int(W * 0.84), int(H * 0.84)
+        img = img.crop((W - zw, (H - zh) // 2, W, (H - zh) // 2 + zh)).resize((W, H), Image.LANCZOS)
+        img = ImageEnhance.Brightness(img).enhance(1.08)
 
     # cinematic grade: punchy colour, contrast, a little warmth, sharp
     img = ImageEnhance.Color(img).enhance(1.35)
@@ -973,6 +1004,8 @@ def make_thumbnail(data, mode, fallback_img, seed):
         img.alpha_composite(lay, (max(0, x), y))
         y += lay.height - 18
 
+    if not short:
+        _thumb_extras(img, data, W, H)
     out = OUT / "thumbnail.jpg"
     img.convert("RGB").save(out, quality=95)
     log("Thumbnail ready:", " / ".join(lines))
