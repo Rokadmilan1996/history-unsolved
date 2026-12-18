@@ -253,7 +253,7 @@ def _write_script(mode, history):
 {task}
 
 RETENTION (very important - viewers swipe away within 2 seconds)
-- Scene 1: open with the single most surprising TRUE detail or a direct question, right in the middle of the story. Never start with "Did you know", "Hey guys", "In this video", "Welcome" or the channel name.
+- Scene 1 (max 12 words, the first 3 words must already hook): open with the single most surprising TRUE detail or a direct question, right in the middle of the story. Never start with "Did you know", "Hey guys", "In this video", "Welcome" or the channel name.
 - Open a curiosity loop early (for example "but the strangest part came later") and pay it off near the end, so people keep watching.
 - Every scene must add a new surprising fact. No filler, no repeating, no slow introductions.
 - Final scene: one short, specific question viewers can answer in one or two words (for example "Aliens, weather or human error?" or "Would you touch it - yes or no?"), then the subscribe line (these videos are on YouTube: say 'Subscribe', never 'Follow'). Keep the final scene under 20 words.
@@ -1012,6 +1012,41 @@ def make_thumbnail(data, mode, fallback_img, seed):
     return out
 
 
+def add_hook_text(video, text, W, H):
+    """Shorts: the punch words (same as the thumbnail) big at the top for the first ~2.3 s,
+    so a viewer knows in the first second why to keep watching. Never blocks the video."""
+    words = re.sub(r"[^A-Z0-9'!?% ]", " ", (text or "").upper().replace("#SHORTS", "")).split()[:5]
+    if not words:
+        return
+    lines = _split_lines(words)
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    size = 150
+    while True:
+        font = thumb_font(size)
+        widths = [ImageDraw.Draw(canvas).textlength(l, font=font) for l in lines]
+        if max(widths) + 80 <= W * 0.88 or size <= 60:
+            break
+        size -= 6
+    stroke = max(4, size // 22)
+    y = int(H * 0.11)
+    for i, line in enumerate(lines):
+        last = i == len(lines) - 1 and len(lines) > 1
+        lay = (_text_layer(line, font, (15, 15, 15), box=CAPTION_HIGHLIGHT + (255,)).rotate(
+            3, resample=Image.BICUBIC, expand=True) if last
+            else _text_layer(line, font, (255, 255, 255), stroke=stroke))
+        canvas.alpha_composite(lay, (max(0, int((W - lay.width) / 2)), y))
+        y += lay.height - 18
+    png = WORK / "hook_text.png"
+    canvas.save(png)
+    tmp = Path(str(video) + ".hook.mp4")
+    run(["ffmpeg", "-y", "-i", str(video), "-loop", "1", "-t", "2.6", "-i", str(png), "-filter_complex",
+         "[1:v]format=rgba,fade=t=out:st=2.1:d=0.4:alpha=1[h];[0:v][h]overlay=0:0:eof_action=pass:enable='lt(t,2.6)'[v]",
+         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+         "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(tmp)])
+    os.replace(tmp, video)
+    log("  hook text added:", " / ".join(lines))
+
+
 def thumb_clip(thumb, dst, W, H, secs=0.6):
     """A short still clip of the thumbnail (added to the end of a Short, so you can
     pick it as the cover frame in the YouTube app)."""
@@ -1197,6 +1232,11 @@ def build(mode):
 
     final = OUT / "video.mp4"
     add_music(joined, final)
+    if mode == "short" and os.getenv("HOOK_TEXT", "true").lower() == "true":
+        try:
+            add_hook_text(final, data.get("thumb_text") or "", W, H)
+        except Exception as e:
+            log("  hook text skipped:", e)
 
     description = data.get("description", "").strip()
     if mode == "short":           # Google Web Story from the same pictures (never blocks the video)
