@@ -21,11 +21,14 @@ STATE = Path(__file__).resolve().parent / "schedule_state.json"
 
 # weekday: None = every day, 5 = Saturday.  Times are UTC (Dubai = UTC+4).
 PLANS = {
-    # three long videos a week: Sat, Mon, Wed 14:13 UTC (6:13 PM Dubai); may be made up to 30 h late
-    "long": {"slots": [(5, 14, 13), (0, 14, 13), (2, 14, 13)], "window_h": 30, "min_gap_h": 0, "max_tries": 3},
-    # two Shorts a day for US viewers: 16:13 and 23:13 UTC (11:13 AM and 6:13 PM New York)
-    "short": {"slots": [(None, 16, 13), (None, 23, 13)], "window_h": 6, "min_gap_h": 3, "max_tries": 3},
+    # three long videos a week: Sat, Mon, Wed 20:13 UTC (12:13 AM Dubai); may be made up to 30 h late
+    # (times changed 18 Dec 2026 to match the audience heat map: viewers peak 2-6 AM Dubai, then 7 PM-midnight)
+    "long": {"slots": [(5, 20, 13), (0, 20, 13), (2, 20, 13)], "window_h": 30, "min_gap_h": 0, "max_tries": 3},
+    # two Shorts a day: 15:13 and 21:13 UTC (7:13 PM and 1:13 AM Dubai)
+    "short": {"slots": [(None, 15, 13), (None, 21, 13)], "window_h": 6, "min_gap_h": 3, "max_tries": 3},
 }
+# planned times before this moment belong to the old timetable and are never made up
+SLOTS_FROM = datetime(2026, 12, 18, 3, 30, tzinfo=timezone.utc)
 ORDER = ["long", "short"]          # if both are due, the long video goes first
 KEEP = 60                          # remember this many times per list
 
@@ -59,7 +62,7 @@ def planned_times(now, slots, days_back=2):
         day = (now - timedelta(days=d)).date()
         for weekday, hour, minute in slots:
             t = datetime(day.year, day.month, day.day, hour, minute, tzinfo=timezone.utc)
-            if (weekday is None or t.weekday() == weekday) and t <= now:
+            if (weekday is None or t.weekday() == weekday) and SLOTS_FROM <= t <= now:
                 out.append(t)
     return sorted(out)
 
