@@ -1040,8 +1040,9 @@ def add_hook_text(video, text, W, H):
     png = WORK / "hook_text.png"
     canvas.save(png)
     tmp = Path(str(video) + ".hook.mp4")
-    run(["ffmpeg", "-y", "-i", str(video), "-loop", "1", "-t", "2.6", "-i", str(png), "-filter_complex",
-         "[1:v]format=rgba,fade=t=out:st=2.1:d=0.4:alpha=1[h];[0:v][h]overlay=0:0:eof_action=pass:enable='lt(t,2.6)'[v]",
+    run(["ffmpeg", "-y", "-i", str(video), "-framerate", "30", "-loop", "1", "-t", "2.6", "-i", str(png), "-filter_complex",
+         "[0:v]format=yuv420p,setsar=1[b];[1:v]format=rgba,fade=t=out:st=2.1:d=0.4:alpha=1[h];"
+         "[b][h]overlay=0:0:eof_action=pass:enable='lt(t,2.6)'[v]",
          "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(tmp)])
     os.replace(tmp, video)
