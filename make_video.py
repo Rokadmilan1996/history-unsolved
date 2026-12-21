@@ -390,6 +390,7 @@ Check this narration and title. Report a problem ONLY if you are confident it is
 - MINOR: anything else (slightly vague wording, missing context, simplification, spelling style).
 Do not report claims that are correctly marked as theories, legends or "historians believe".
 Do not report a problem if the text already says the correct thing.
+Ignore the friendly closing line (a holiday greeting such as "Merry Christmas!" or "Happy New Year!", a question to viewers, "Subscribe"): it is not a factual claim and is never a problem.
 Always MAJOR: a hoax, myth or debunked story told as if it really happened; a wrong place or country;
 a wrong person; anything that is "actually" different from what the narration says.
 
