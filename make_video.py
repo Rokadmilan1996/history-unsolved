@@ -200,6 +200,21 @@ def _repeat_of(data, history):
     return None
 
 
+
+def season_rule():
+    """Holiday greeting for the last scene (owner asked 21 Dec 2026). Turns itself off after 1 Jan."""
+    import datetime as _dt
+    t = _dt.datetime.now(_dt.timezone.utc)
+    if t.month == 12 and 14 <= t.day <= 26:
+        g = "Merry Christmas!"
+    elif (t.month == 12 and t.day >= 27) or (t.month == 1 and t.day <= 1):
+        g = "Happy New Year!"
+    else:
+        return ""
+    return (f"- HOLIDAY: in the final scene say '{g}' just before the subscribe line, and make the viewer question "
+            f"festive if it fits naturally (for example 'Which one would you want under your tree?'). "
+            f"Final scene may be up to 24 words.\n")
+
 def _write_script(mode, history):
     p = PROFILES[mode]
     used = ", ".join(history[-300:]) or "none yet"
@@ -258,7 +273,7 @@ RETENTION (very important - viewers swipe away within 2 seconds)
 - Every scene must add a new surprising fact. No filler, no repeating, no slow introductions.
 - Final scene: one short, specific question viewers can answer in one or two words (for example "Aliens, weather or human error?" or "Would you touch it - yes or no?"), then the subscribe line (these videos are on YouTube: say 'Subscribe', never 'Follow'). Keep the final scene under 20 words.
 - LOOP (Shorts): after the subscribe line, end with 3-7 words that lead straight back into scene 1's first sentence (e.g. scene 1 opens 'This frog breaks its own bones' and the video ends '...because this frog...'), so the replay feels seamless and people watch twice. Never say 'watch again'.
-- Choose topics people already search for and talk about (famous names, places, creatures, events) and tell them from a fresh angle.
+{season_rule()}- Choose topics people already search for and talk about (famous names, places, creatures, events) and tell them from a fresh angle.
 - Title: put the most famous name or keyword in it (what people would type in search) plus a curiosity gap - still 100% honest.
 
 STRICT RULES
