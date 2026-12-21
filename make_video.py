@@ -160,13 +160,13 @@ def _gemini_once(prompt, temperature):
 def write_script(mode, history):
     """Two different topics at most; each gets up to 3 fact-checked drafts."""
     skip = []
-    for _ in range(2):
+    for _ in range(3):
         try:
             return _write_script(mode, history + skip)
         except FactCheckFailed as e:
             log(str(e), "- trying a different mystery")
             skip.append(e.topic)
-    raise RuntimeError("Two topics failed the fact-check - no video this time")
+    raise RuntimeError("Three topics failed the fact-check - no video this time")
 
 
 class FactCheckFailed(RuntimeError):
