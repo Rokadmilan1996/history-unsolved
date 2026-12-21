@@ -275,6 +275,7 @@ def render_story(story, base_url, video_id):
             f"<amp-story standalone title=\"{title}\" publisher=\"{PUBLISHER}\" "
             f"publisher-logo-src=\"{SITE}stories/logo.png\" "
             f"poster-portrait-src=\"{imgs[0]}\">"
+            "<amp-pixel src=\"https://scamcheckerusa.goatcounter.com/count?p=CANONICAL_PATH&amp;t=TITLE&amp;r=DOCUMENT_REFERRER&amp;rnd=RANDOM\" layout=\"nodisplay\"></amp-pixel>"
             + "".join(out) + "</amp-story></body></html>")
 
 
