@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rokadmilan1996.github.io/history-unsolved/sitemap.xml
