@@ -961,7 +961,12 @@ def make_thumbnail(data, mode, fallback_img, seed):
         fake_image(raw, p["gen_w"], p["gen_h"], 3)
         ok = True
     else:
-        ok = get_image(scene, raw, p, seed, avoid=set(), topic=data.get("topic", ""))
+        # AI picture of the exact moment first (matches the story); stock/archive photos are the fallback
+        ok = False
+        if GEMINI_KEY and gemini_image(f"{scene['image_prompt']}, {IMAGE_STYLE}", raw, p["ratio"]):
+            ok = "ai"
+        else:
+            ok = get_image(scene, raw, p, seed, avoid=set(), topic=data.get("topic", ""))
     base = WORK / "thumb_base.jpg"
     fit_cover(raw if ok else fallback_img, W, H, base)
     img = Image.open(base).convert("RGB")
@@ -1018,7 +1023,8 @@ def make_thumbnail(data, mode, fallback_img, seed):
             lay = _text_layer(line, font, (255, 255, 255), stroke=stroke)
         layers.append(lay)
     total_h = sum(l.height for l in layers) - 18 * (len(layers) - 1)
-    y = int(H * 0.06) if short else int((H - total_h) / 2)
+    # centred block: Instagram/grid covers crop the top and bottom, so text must stay in the middle
+    y = int((H - total_h) / 2)
     for lay in layers:
         x = int((W - lay.width) / 2) if short else int(W * 0.04)
         img.alpha_composite(lay, (max(0, x), y))
