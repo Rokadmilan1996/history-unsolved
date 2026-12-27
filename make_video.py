@@ -1054,12 +1054,13 @@ def add_hook_text(video, text, W, H):
             break
         size -= 6
     stroke = max(4, size // 22)
-    y = int(H * 0.11)
+    # inside the band Instagram keeps for grid covers (it crops the top edge)
+    y = int(H * 0.2)
     for i, line in enumerate(lines):
         last = i == len(lines) - 1 and len(lines) > 1
         lay = (_text_layer(line, font, (15, 15, 15), box=CAPTION_HIGHLIGHT + (255,)).rotate(
             3, resample=Image.BICUBIC, expand=True) if last
-            else _text_layer(line, font, (255, 255, 255), stroke=stroke))
+            else _text_layer(line, font, (255, 255, 255), stroke=stroke, shadow=False))
         canvas.alpha_composite(lay, (max(0, int((W - lay.width) / 2)), y))
         y += lay.height - 18
     png = WORK / "hook_text.png"
