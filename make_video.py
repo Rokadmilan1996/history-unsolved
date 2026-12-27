@@ -963,7 +963,7 @@ def make_thumbnail(data, mode, fallback_img, seed):
     else:
         # AI picture of the exact moment first (matches the story); stock/archive photos are the fallback
         ok = False
-        if GEMINI_KEY and gemini_image(f"{scene['image_prompt']}, {IMAGE_STYLE}", raw, p["ratio"]):
+        if GEMINI_KEY and gemini_image(f"{scene['image_prompt']}, {IMAGE_STYLE}, absolutely no text, no letters, no words, no numbers, no signs, no captions", raw, p["ratio"]):
             ok = "ai"
         else:
             ok = get_image(scene, raw, p, seed, avoid=set(), topic=data.get("topic", ""))
@@ -1020,7 +1020,7 @@ def make_thumbnail(data, mode, fallback_img, seed):
             lay = _text_layer(line, font, (15, 15, 15), box=CAPTION_HIGHLIGHT + (255,))
             lay = lay.rotate(3, resample=Image.BICUBIC, expand=True)
         else:
-            lay = _text_layer(line, font, (255, 255, 255), stroke=stroke)
+            lay = _text_layer(line, font, (255, 255, 255), stroke=stroke, shadow=False)
         layers.append(lay)
     total_h = sum(l.height for l in layers) - 18 * (len(layers) - 1)
     # centred block: Instagram/grid covers crop the top and bottom, so text must stay in the middle
